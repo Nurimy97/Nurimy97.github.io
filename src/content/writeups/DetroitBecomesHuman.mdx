@@ -1,0 +1,308 @@
+---
+title: "Detroit Becomes Human"
+description: "A DFIR analyst was notified of a possible incident on Forela's sysadmin machine. You are tasked to help the analyst in analysis to find the true source of this odd incident."
+image: "../assets/sherlocks_htb_cover.webp"
+createdAt: 10-30-2026
+draft: false
+tags:
+  - HackTheBox
+  - Hard
+  - CDSA Preparation Path
+---
+***
+```text title="Scenario" wrap
+Alonzo Spire is fascinated by AI after noticing the recent uptick in usage of AI tools to help aid in daily tasks. He came across a sponsored post on social media about an AI tool by Google. The post had a massive reach, and the Page which posted had 200k + followers. Without any second thought, he downloaded the tool provided via the Post. But after installing it he could not find the tool on his system which raised his suspicions. A DFIR analyst was notified of a possible incident on Forela's sysadmin machine. You are tasked to help the analyst in analysis to find the true source of this odd incident.
+```
+***
+## Tools used
+- [sqlitebrowser](https://sqlitebrowser.org/)
+- [epochconverter](https://www.epochconverter.com/webkit)
+- [cyberchef](https://gchq.github.io/CyberChef/#recipe=Remove_whitespace(true,true,true,true,true,false))
+- [Eric Zimmerman's Tools](https://ericzimmerman.github.io/):
+  - MFTECmd
+  - Timeline Explorer
+  - Registry Explorer
+***
+### Task 1
+
+- What is the full link of a social media post which is part of the malware campaign, and was unknowingly opened by Alonzo spire?
+
+The info that we're looking for is in `\Triage\C\Users\alonzo.spire\AppData\Local\Microsoft\Edge\User Data\Default\History` which contains all the Microsoft Edge's browsing history. The file is a database so it can be opened with **DB Browser for SQLite**. Once opened, the url can be found in the **urls** table in the Browse Data tab.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/facebook_url.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l
+```
+</details>
+
+### Task 2
+
+- Can you confirm the timestamp in UTC when alonzo visited this post?
+
+To get the timestamp we must copy the timestamp from the task 1 which is in Chrome/WebKit format and convert it to a UTC timestamp. To do so we can use [epochconverter](https://www.epochconverter.com/webkit).
+
+<img src="/nurimyblue/img/detroitbecomeshuman/epochconverter.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+2024-03-19 04:30:00
+```
+</details>
+
+### Task 3
+
+- Alonzo downloaded a file on the system thinking it was an AI Assistant tool. What is name of the archive file downloaded?
+
+In the same file, we go now to  the **downloads table** and we'll see the file, anotate the id in order to track the file, in this case is 5. 
+
+<img src="/nurimyblue/img/detroitbecomeshuman/downloads.webp" width="800" />
+
+<details>
+
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+AI.Gemini Ultra For PC V1.0.1.rar
+```
+</details>
+
+### Task 4
+
+- What was the full direct url from where the file was downloaded?
+
+Using the same id from the **downloads table** (5) we can track the download in the **downloads_url_chains** table and get the link.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/download_chain.webp" width="800" />
+
+In the number one we can see that the facebook impersonator uses a php redirection to google drive, in the number one the **sequence of redirects** and in number three the actual download link.
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download
+```
+</details>
+
+### Task 5
+
+- Alonzo then proceeded to install the newly download app, thinking that its a legit AI tool. What is the true product version which was installed?
+
+For this one we need to track the installation so we gonna need the Application logs from `\Triage\C\Windows\System32\winevt\logs\Application.evtx` and look for the event id 1033 and look for the keyword **Google** because the malware is also impersonating Google. The event registers the msi binary instalation.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/event1033.webp" width="800" />
+
+The response is the Product version from this event ( Number 1 ).
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+3.32.3
+```
+</details>
+
+### Task 6
+
+- When was the malicious product/package successfully installed on the system?
+
+The event from task 5 help us determine the exact time the package was successfully installed on the system ( Number 2 ).
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+2024-03-19 04:31:33
+```
+</details>
+
+### Task 7
+
+- The malware used a legitimate location to stage its file on the endpoint. Can you find out the Directory path of this location?
+
+In order to see where the file was installed we must convert the **$MFT artifact** from `\Triage\C\$MFT` with MFTECmd.exe.
+
+```ruby
+.\MFTECmd.exe -f 'C:\Users\Nurimy\Downloads\detroitbecomehuman\Triage\C\$MFT' --csv
+```
+
+Once the file is converted, it can be opened from *Timeline Explorer*. Now we must filter its contents. Firstly with **Google on Parent Path**, after that there are some more irrelevant entries so applying the number **4 on Parent Sequence Number** we have only the relevant info. 
+
+<img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+C:\Program Files (x86)\Google
+
+```
+</details>
+
+### Task 8
+
+- The malware executed a command from a file. What is name of this file?
+
+The file **install.cmd** is the most likely to execute commands. The file name is displayed in the screenshot from Task 7.
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+install.cmd
+```
+</details>
+
+### Task 9
+
+- What are the contents of the file from question 8? Remove whitespace to avoid format issues.
+
+Going back to the **$MFT from timeline explorer** we can track the file activity if we put the install.cmd's entry number in MFTECmd.exe.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/entry_number.webp" width="800" />
+
+```ruby
+.\MFTECmd.exe -f 'C:\Users\Nurimy\Downloads\detroitbecomehuman\Triage\C\$MFT' --de 51471
+```
+
+In the ASCII section the command executed from install.cmd is displayed.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/mftecmd.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+@echooffpowershell-ExecutionPolicyBypass-File"%~dp0nmmhkkegccagdldgiimedpic/ru.ps1"
+```
+</details>
+
+### Task 10
+
+- What was the command executed from this file according to the logs?
+
+To track the command execution we need the `\Triage\C\Windows\System32\winevt\logs\Powershell.evtx` file and filter in event viewer by **EventID 600:A process was assigned a primary token** and "ru.ps1" 
+
+<img src="/nurimyblue/img/detroitbecomeshuman/event600.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+powershell -ExecutionPolicy Bypass -File C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic/ru.ps1
+```
+</details>
+
+### Task 11
+
+- Under malware staging Directory, a js file resides which is very small in size.What is the hex offset for this file on the filesystem?
+
+Once again we must catch the entry number and look for content.js's offset in **MFTECmd**.
+
+```ruby
+.\MFTECmd.exe -f 'C:\Users\Nurimy\Downloads\detroitbecomehuman\Triage\C\$MFT' --de 64067
+```
+
+<br>
+</br>
+<img src="/nurimyblue/img/detroitbecomeshuman/contentoffset.webp" width="800" />
+
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+3E90C00
+```
+</details>
+
+### Task 12
+
+- Recover the contents of this js file so we can forward this to our RE/MA team for further analysis and understanding of this infection chain. To sanitize the payload, remove whitespaces.
+
+From the same MFTECmd command of Task11 copy the ASCII data. 
+
+<img src="/nurimyblue/img/detroitbecomeshuman/content_ascii.webp" width="800" />
+
+And finally, remove the whitespaces with [cyberchef](https://gchq.github.io/CyberChef/#recipe=Remove_whitespace(true,true,true,true,true,false)).
+
+<img src="/nurimyblue/img/detroitbecomeshuman/content_whitespace.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+varisContentScriptExecuted=localStorage.getItem('contentScriptExecuted');if(!isContentScriptExecuted){chrome.runtime.sendMessage({action:'executeFunction'},function(response){localStorage.setItem('contentscriptExecuted',true);});}
+```
+</details>
+
+### Task 13
+
+- Upon seeing no AI Assistant app being run, alonzo tried searching it from file explorer. What keywords did he use to search?
+
+Open `Triage\C\Users\alonzo.spire\NTUSER.DAT` with **Registry Explorer** and look for the registry `Software\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery`.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+Google Ai Gemini Tool
+```
+</details>
+
+### Task 14
+
+- When did alonzo searched it?
+
+In the same registry copy the **Last Write Timestamp**.
+
+
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+2024-03-19 04:32:11
+```
+</details>
+
+### Task 15
+
+- After alonzo could not find any AI tool on the system, he became suspicious, contacted the security team and deleted the downloaded file. When was the file deleted by alonzo?
+
+Back to **Timeline Explorer** filter by .rar and look for the last **0x10 Created** entry ( Last deleted File ). 
+
+<img src="/nurimyblue/img/detroitbecomeshuman/file_deleted.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+2024-03-19 04:34:16
+```
+</details>
+
+### Task 16
+
+- Looking back at the starting point of this infection, please find the md5 hash of the malicious installer.
+
+To find the md5hash search the file name in google and enter in [anyrun](https://any.run/report/bb7c3b78f2784a7ac3c090331326279476c748087188aeb69f431bbd70ac6407/0ef391d1-20c0-4279-adb6-e89afe28d37f).
+
+<img src="/nurimyblue/img/detroitbecomeshuman/md5.webp" width="800" />
+
+<details>
+<summary><b>Response: click to reveal</b></summary>
+```ruby
+BF17D7F8DAC7DF58B37582CEC39E609D
+```
+</details>
+***
+## Executive Summary
+- **Incident ID**: [Assign ID, e.g., IR-2024-0319-001]
+- **Incident Severity**: High (P2) (proposed: the affected machine belongs to a system administrator; confirm against your severity matrix)
+- **Incident Status**: [Active / Contained / Eradicated / Resolved]
+- **Incident Overview**: On 2024-03-19, Alonzo Spire, a system administrator at Forela, clicked a sponsored Facebook post advertising a "Google Gemini Ultra" AI tool. The page that published it had over 200,000 followers. The post redirected through a PHP page to a Google Drive download of an archive (AI.Gemini Ultra For PC V1.0.1.rar). Alonzo installed the program, which presented itself as a Google product (version 3.32.3), but he could not find the tool afterwards. The installation placed files in a legitimate-looking Google directory, including a script that launched PowerShell with the execution policy bypassed and a small JavaScript file. Suspicious of the missing tool, Alonzo searched for it, deleted the archive and contacted the security team, who started a forensic investigation.
+- Key Findings:
+  - Initial vector: a malicious social media advertising campaign (malvertising) impersonating a Google AI product. The user visited the post at 04:30:00 UTC.
+  - Delivery: the archive was served from Google Drive through a redirect chain starting at the Facebook post, which is a legitimate service abused to host the payload.
+  - Installation: an MSI package posing as a Google product was successfully installed at 04:31:33 UTC, staging its files in C:\Program Files (x86)\Google, a legitimate location.
+  - Execution: install.cmd launched ru.ps1 with powershell -ExecutionPolicy Bypass. A small JavaScript file, content.js, was also staged.
+  - What the logs do not show: the contents of ru.ps1, what the malware did after installation, and whether data was stolen. These need further analysis (see Section 3).
+- Immediate Actions: The user reported the suspicious behavior to the security team, and a forensic triage collection was analyzed. [Add containment actions taken, e.g., machine isolation, credential reset]
+- Stakeholder Impact:
+  - Internal Teams: the affected machine belongs to a system administrator, so credentials and privileged access on it may be at risk. [Confirm what the machine and account have access to]
+  - Employees: the user's workstation was compromised through a social media ad.
+  - Customers / Business Partners / Regulatory Bodies: no impact identified in the available evidence. [Confirm]
