@@ -23,6 +23,9 @@ Alonzo Spire is fascinated by AI after noticing the recent uptick in usage of AI
   - Timeline Explorer
   - Registry Explorer
 ***
+
+## Writeup
+
 ### Task 1
 
 - What is the full link of a social media post which is part of the malware campaign, and was unknowingly opened by Alonzo spire?
@@ -291,18 +294,224 @@ BF17D7F8DAC7DF58B37582CEC39E609D
 </details>
 ***
 ## Executive Summary
-- **Incident ID**: [Assign ID, e.g., IR-2024-0319-001]
+- **Incident ID**: IR-2024-0319-001
 - **Incident Severity**: High (P2) (proposed: the affected machine belongs to a system administrator; confirm against your severity matrix)
-- **Incident Status**: [Active / Contained / Eradicated / Resolved]
+- **Incident Status**: Active
 - **Incident Overview**: On 2024-03-19, Alonzo Spire, a system administrator at Forela, clicked a sponsored Facebook post advertising a "Google Gemini Ultra" AI tool. The page that published it had over 200,000 followers. The post redirected through a PHP page to a Google Drive download of an archive (AI.Gemini Ultra For PC V1.0.1.rar). Alonzo installed the program, which presented itself as a Google product (version 3.32.3), but he could not find the tool afterwards. The installation placed files in a legitimate-looking Google directory, including a script that launched PowerShell with the execution policy bypassed and a small JavaScript file. Suspicious of the missing tool, Alonzo searched for it, deleted the archive and contacted the security team, who started a forensic investigation.
-- Key Findings:
-  - Initial vector: a malicious social media advertising campaign (malvertising) impersonating a Google AI product. The user visited the post at 04:30:00 UTC.
-  - Delivery: the archive was served from Google Drive through a redirect chain starting at the Facebook post, which is a legitimate service abused to host the payload.
-  - Installation: an MSI package posing as a Google product was successfully installed at 04:31:33 UTC, staging its files in C:\Program Files (x86)\Google, a legitimate location.
-  - Execution: install.cmd launched ru.ps1 with powershell -ExecutionPolicy Bypass. A small JavaScript file, content.js, was also staged.
-  - What the logs do not show: the contents of ru.ps1, what the malware did after installation, and whether data was stolen. These need further analysis (see Section 3).
-- Immediate Actions: The user reported the suspicious behavior to the security team, and a forensic triage collection was analyzed. [Add containment actions taken, e.g., machine isolation, credential reset]
-- Stakeholder Impact:
-  - Internal Teams: the affected machine belongs to a system administrator, so credentials and privileged access on it may be at risk. [Confirm what the machine and account have access to]
-  - Employees: the user's workstation was compromised through a social media ad.
-  - Customers / Business Partners / Regulatory Bodies: no impact identified in the available evidence. [Confirm]
+- **Key Findings**:
+    - The incident began at **04:30 UTC**, when Alonzo visited a sponsored Facebook post from the page `AI.ultra.new` advertising a fake "Google Gemini Ultra" AI tool. The post redirected through a PHP page to a Google Drive download of **`AI.Gemini Ultra For PC V1.0.1.rar`**.
+    - An MSI package posing as a Google product (version 3.32.3) was installed successfully at **04:31:33 UTC**. It staged its files in `C:\Program Files (x86)\Google`, a legitimate location, including `install.cmd`, `ru.ps1` and a small JavaScript file, `content.js`.
+    - `install.cmd` launched `ru.ps1` using `powershell -ExecutionPolicy Bypass`. The `chrome.runtime` calls in `content.js` are consistent with a browser extension.
+    - Alonzo could not find the tool, searched for it at **04:32:11 UTC**, deleted the archive at **04:34:16 UTC** and reported the incident to the security team.
+    - The evidence shows how the machine was infected and what was installed. It does not show what `ru.ps1` did, whether the malware persists, or whether data was stolen.
+
+<img src="/nurimyblue/img/detroitbecomeshuman/attack_chain.webp" width="800" />
+
+- **Stakeholder Impact**:
+  - **Internal Teams**: the affected machine belongs to a system administrator, so credentials and privileged access on it may be at risk.
+  - **Employees**: the user's workstation was compromised through a social media ad.
+  - **Customers / Business Partners / Regulatory Bodies**: no impact identified in the available evidence. [Confirm]
+
+***
+
+## Technical Analysis
+
+**Affected Systems & Data**
+
+- **Forela sysadmin workstation** `Forela-Wkstn001.forela.local`, used by `alonzo.spire`. Browser history, downloads, and any data accessible to the user and to the browser may be exposed, since the payload's behavior is not yet known.
+- Data access or exfiltration: no evidence was found in the artifacts reviewed so far.
+
+**Evidence Sources & Analysis**
+
+**Evidence collected**
+
+- Microsoft Edge `History` database (`...\Edge\User Data\Default\History`)
+- `Application.evtx` (Windows Application log)
+- PowerShell log (`Powershell.evtx`)
+- `$MFT` (parsed with MFTECmd)
+- `NTUSER.DAT` of `alonzo.spire` (Registry Explorer)
+
+**Analysis**
+
+1. **The lure (Edge History, `urls` table).** The history contains a visit to the Facebook post `https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l`. The visit time, converted from WebKit format, is **2024-03-19 04:30:00 UTC**.
+    
+  <img src="/nurimyblue/img/detroitbecomeshuman/facebook_url.webp" width="800" />
+  *Figure 1: Visit to the lure post found in the Edge browsing history.*
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/epochconverter.webp" width="600" />    
+  *Figure 2: The visit time converted to UTC.*
+    
+2. **The download (Edge History, `downloads` and `downloads_url_chains` tables).** Download id 5 is `AI.Gemini Ultra For PC V1.0.1.rar`. Its URL chain shows the Facebook page redirecting through a PHP page to Google Drive. The final URL is `https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download`.
+    
+  <img src="/nurimyblue/img/detroitbecomeshuman/downloads.webp" width="800" />  
+  *Figure 3: The downloaded archive recorded in the browser history*
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/download_chain.webp" width="800" />
+  *Figure 4: Redirect chain ending at the Google Drive download.*
+    
+3. **The installation (Application.evtx, Event ID 1033).** Filtering for "Google" shows an MSI installation by Windows Installer. The product version is **3.32.3** and the installation completed at **2024-03-19 04:31:33**. A Google-branded MSI that did not come from Google is the key sign of impersonation.
+    
+  <img src="/nurimyblue/img/detroitbecomeshuman/event1033.webp" width="800" />
+  *Figure 5: Windows Installer event confirming the MSI installation.*
+        
+4. **The staging location ($MFT).** After parsing with `MFTECmd.exe -f '...\Triage\C\$MFT' --csv`, filtering Timeline Explorer by **Google** in Parent Path and Parent Sequence Number **4** shows the files created under `C:\Program Files (x86)\Google`, including `install.cmd` (entry 51471) and `content.js` (entry 64067).
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+  *Figure 6: Files staged under the Google directory.*
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+  *Figure 7: The folder is not a real Google folder.*
+
+5. **The launcher (`install.cmd`).** Both files are small enough to be stored resident in the MFT, so their content can be read with `MFTECmd.exe --de <entry>`. `install.cmd` contains (formatted for readability):
+
+```ruby
+  @echo off
+  powershell -ExecutionPolicy Bypass -File "%~dp0nmmhkkegccagdldgiimedpic/ru.ps1"
+```
+
+6. **Execution confirmation (Powershell.evtx, Event ID 600)**. Filtering for `ru.ps1` shows PowerShell was started with: `powershell -ExecutionPolicy Bypass -File C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic/ru.ps1`. This confirms the script actually ran.
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/event600.webp" width="800" />
+  *Figure 8: PowerShell launched `ru.ps1` with the execution policy bypassed*
+
+
+7. **The JavaScript file** (`content.js`). The resident data, with whitespace removed, is:
+
+  ```ruby
+  var isContentScriptExecuted = localStorage.getItem('contentScriptExecuted');
+  if (!isContentScriptExecuted) {
+    chrome.runtime.sendMessage({action: 'executeFunction'}, function(response) {
+    localStorage.setItem('contentscriptExecuted', true);
+    });
+  }
+  ```
+
+  It runs once per page context and asks the extension's background code to run a function. The real logic is therefore elsewhere, probably in ru.ps1 and the extension's background script. Note that the key read (`contentScriptExecuted`) and the key written (`contentscriptExecuted`) differ in case, so the "already executed" flag is never found and the message is sent on every load.
+
+  8. **User behavior** (**NTUSER.DAT**, `WordWheelQuery`). The user searched File Explorer for "**Google Ai Gemini Tool**", with a last write time of **2024-03-19 04:32:11**.
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
+  *Figure 9: Deletion of the archive.*
+
+  9. **Deletion of the archive ($MFT)**. Filtering by `.rar`, the last `0x10 Created` entry for the file is **2024-03-19 04:34:16**, which is when the user deleted the archive.
+
+  <img src="/nurimyblue/img/detroitbecomeshuman/file_deleted.webp" width="800" />
+  *Figure 10: Public sandbox report used to identify the installer hash.*
+
+  10. **Sample identification (external)**. The installer's MD5 was identified by matching the archive name against a public ANY.RUN report: `BF17D7F8DAC7DF58B37582CEC39E609D`. This is attribution by filename, not a hash computed from the original file, because the archive was deleted.
+
+    <img src="/nurimyblue/img/detroitbecomeshuman/md5.webp" width="800" />
+    *Figure 11: Public sandbox report used to identify the installer hash.*
+
+**Indicators of Compromise (IoCs)**
+
+- **Attacker IP Addresses**: `[None identified in the available evidence]`
+- **Malicious File Hashes**:
+    - MD5 (installer, from ANY.RUN): `BF17D7F8DAC7DF58B37582CEC39E609D`
+    - SHA256: `bb7c3b78f2784a7ac3c090331326279476c748087188aeb69f431bbd70ac6407` (taken from the ANY.RUN report URL, `[verify against the report]`)
+    - Hashes of `install.cmd`, `ru.ps1`, `content.js` and the MSI: `[to be computed]`
+- **Malicious Domains/URLs**:
+    - https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l (lure post)
+    - https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download (payload hosting)
+    - The intermediate PHP redirector domain: `[extract from downloads_url_chains]`
+- **File Names and Paths**:
+    - AI.Gemini Ultra For PC V1.0.1.rar
+    - C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic\ containing **install.cmd**, **ru.ps1**, **content.js**
+    - MSI product version **3.32.3** (impersonating Google)
+- **Registry Keys**: `[None malicious identified yet]`. For reference, `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery` was used to confirm user activity and is not an IoC.
+
+**Root Cause Analysis**
+
+- The user trusted a sponsored social media post from a page with a large following and installed software that did not come from an approved source.
+- Contributing factors (to be confirmed with the client's configuration):
+    - The user was able to install an MSI into `Program Files (x86)`, which requires administrative rights. A system administrator working with a privileged account increases the impact.
+    - No application allowlisting blocked an unsigned or untrusted MSI, and PowerShell script execution was not restricted (the execution policy bypass is trivial).
+    - The payload was hosted on Google Drive, a trusted domain that most web filters allow.
+    - Staging in a Google-named directory made the files look legitimate on a quick review.
+
+**Nature of the Attack (TTPs)**
+
+|Tactic|Technique|Evidence|
+|---|---|---|
+|Initial Access / Execution|T1204.001 User Execution: Malicious Link|Facebook ad opened by the user|
+|Resource Development|T1608.001 Stage Capabilities: Upload Malware|Archive hosted on Google Drive|
+|Execution|T1204.002 User Execution: Malicious File|User ran the MSI from the archive|
+|Execution|T1218.007 System Binary Proxy Execution: Msiexec|MSI installation (Event 1033)|
+|Execution|T1059.003 Windows Command Shell|`install.cmd`|
+|Execution|T1059.001 PowerShell|`ru.ps1` run with `-ExecutionPolicy Bypass`|
+|Execution|T1059.007 JavaScript|`content.js`|
+|Defense Evasion|T1036.005 Masquerading: Match Legitimate Name or Location|Files placed in `Program Files (x86)\Google`, MSI posing as Google|
+|Persistence (possible, unconfirmed)|T1176 Software Extensions|Extension-style folder ID and `chrome.runtime` use in `content.js`|
+
+The attacker relied on social engineering and brand impersonation (Google and Gemini) rather than an exploit. No Metasploit or similar tooling has been identified so far. Obfuscation, if any, is in **ru.ps1**, which has not been analyzed.
+
+---
+
+**3. Response and Recovery Analysis**
+
+> The provided evidence covers the investigation only. The items below are marked as recommended actions, not as actions that have been confirmed.
+
+**Immediate Response Actions**
+
+- **Revocation of Access**: `[Not documented]`. Recommended: reset the password of `alonzo.spire` and any privileged account used on the machine, revoke active sessions and tokens (including browser sessions, SSO, VPN and cloud consoles), and rotate any secrets stored on the host.
+- **Containment Strategy**: `[Not documented]`. Recommended: isolate the host with EDR network containment or a quarantine VLAN until the payload is understood.
+
+**Eradication Measures**
+
+- **Malware Removal**: `[Not documented]`. Recommended: uninstall the MSI, delete `C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic`, and remove the suspicious browser extension and any scheduled tasks, services, Run keys or other persistence once identified in the analysis of `ru.ps1`.
+- **System Patching**: not applicable, as no software vulnerability was exploited. The weakness was user trust and missing application controls.
+
+**Recovery Steps**
+
+- **Data Restoration**: `[Not documented]`. Because the user is a system administrator, rebuilding the workstation from a known-good image is recommended over cleaning it.
+- **System Validation**: scan the rebuilt host, confirm no connections to the identified domains, and review the user's recent logins on other systems.
+
+**Post-Incident Actions**
+
+- **Monitoring**:
+    - Alert on `powershell.exe` launched with `-ExecutionPolicy Bypass` from `cmd.exe` or from `Program Files (x86)`.
+    - Alert on MSI installations (Application Event ID 1033 and 11707) of products named "Google" that are not signed by Google.
+    - Enable PowerShell Script Block Logging (4104) and process creation auditing with command line (4688) so payload behavior is visible in the future.
+    - Monitor for new browser extensions installed outside of managed policy.
+- **Lessons Learned**:
+    - _What went well_: the user noticed that something was wrong and reported it quickly. The first suspicious activity, the visit to the post, and the deletion of the archive are only about four minutes apart.
+    - _What to improve_: the user deleted the original archive, which removes a key piece of evidence. Staff should be told to report first and not delete anything.
+- **Recommendations**:
+    1. Separate administrator accounts from daily-use accounts, and remove local admin rights from the workstation account.
+    2. Apply application allowlisting (AppLocker or WDAC) to block unsigned MSI and scripts from user-writable locations.
+    3. Enforce Constrained Language Mode and restrict PowerShell for standard users.
+    4. Allow only approved browser extensions through enterprise policy.
+    5. Provide awareness training on fake AI tools and malvertising, and publish a list of approved AI tools.
+    6. Block the identified IoCs and hunt for them across the fleet.
+
+---
+
+**Annex / Appendices**
+
+**Annex A: Detailed Technical Timeline**
+
+All times are UTC on 2024-03-19.
+
+|Timestamp|Activity|
+|---|---|
+|2024-03-19 04:30:00|Alonzo visits the Facebook post of the `AI.ultra.new` page (Edge History).|
+|[not recorded]|`AI.Gemini Ultra For PC V1.0.1.rar` downloaded through Facebook, a PHP redirector and Google Drive (`downloads` table, id 5).|
+|2024-03-19 04:31:33|MSI product version 3.32.3 installed successfully (Application.evtx, Event ID 1033).|
+|[not recorded]|Files created in `C:\Program Files (x86)\Google`: `install.cmd`, `ru.ps1`, `content.js` ($MFT).|
+|[not recorded]|`install.cmd` launches `ru.ps1` with `-ExecutionPolicy Bypass` (Powershell.evtx, Event ID 600).|
+|2024-03-19 04:32:11|User searches File Explorer for "Google Ai Gemini Tool" (NTUSER.DAT, WordWheelQuery).|
+|2024-03-19 04:34:16|User deletes the `.rar` archive ($MFT).|
+|[not recorded]|User contacts the security team.|
+
+**Annex B: Key Commands**
+
+powershell
+
+```powershell
+# Parse the $MFT to CSV, then open it in Timeline Explorer
+.\MFTECmd.exe -f 'C:\...\Triage\C\$MFT' --csv <output folder>
+
+# Dump details of one MFT entry (resident data appears in the ASCII section)
+.\MFTECmd.exe -f 'C:\...\Triage\C\$MFT' --de 51471   # install.cmd
+.\MFTECmd.exe -f 'C:\...\Triage\C\$MFT' --de 64067   # content.js (offset 3E90C00)
+```
