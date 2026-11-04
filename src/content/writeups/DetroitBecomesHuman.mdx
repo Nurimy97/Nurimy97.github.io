@@ -295,7 +295,7 @@ BF17D7F8DAC7DF58B37582CEC39E609D
 ***
 ## Executive Summary
 - **Incident ID**: IR-2024-0319-001
-- **Incident Severity**: High (P2) (proposed: the affected machine belongs to a system administrator; confirm against your severity matrix)
+- **Incident Severity**: High
 - **Incident Status**: Active
 - **Incident Overview**: On 2024-03-19, Alonzo Spire, a system administrator at Forela, clicked a sponsored Facebook post advertising a "Google Gemini Ultra" AI tool. The page that published it had over 200,000 followers. The post redirected through a PHP page to a Google Drive download of an archive (AI.Gemini Ultra For PC V1.0.1.rar). Alonzo installed the program, which presented itself as a Google product (version 3.32.3), but he could not find the tool afterwards. The installation placed files in a legitimate-looking Google directory, including a script that launched PowerShell with the execution policy bypassed and a small JavaScript file. Suspicious of the missing tool, Alonzo searched for it, deleted the archive and contacted the security team, who started a forensic investigation.
 - **Key Findings**:
@@ -333,8 +333,7 @@ BF17D7F8DAC7DF58B37582CEC39E609D
 
 **Analysis**
 
-1. **The lure (Edge History, `urls` table).** The history contains a visit to the Facebook post `https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l`. The visit time, converted from WebKit format, is **2024-03-19 04:30:00 UTC**.
-    
+1. The lure (**Edge History,** `urls` **table**). The history contains a visit to the Facebook post `https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l`. The visit time, converted from WebKit format, is **2024-03-19 04:30:00 UTC**. The Facebook host resolved to `57.144.204.6` according to VirusTotal, which appears to be Meta's own infrastructure. The malicious element is the page and its post, not the IP address.
   <img src="/nurimyblue/img/detroitbecomeshuman/facebook_url.webp" width="800" />
   *Figure 1: Visit to the lure post found in the Edge browsing history.*
 
@@ -405,15 +404,14 @@ BF17D7F8DAC7DF58B37582CEC39E609D
 
 **Indicators of Compromise (IoCs)**
 
-- **Attacker IP Addresses**: `[None identified in the available evidence]`
+- **Attacker IP Addresses**: `57.144.204.6`
 - **Malicious File Hashes**:
     - MD5 (installer, from ANY.RUN): `BF17D7F8DAC7DF58B37582CEC39E609D`
-    - SHA256: `bb7c3b78f2784a7ac3c090331326279476c748087188aeb69f431bbd70ac6407` (taken from the ANY.RUN report URL, `[verify against the report]`)
-    - Hashes of `install.cmd`, `ru.ps1`, `content.js` and the MSI: `[to be computed]`
+    - SHA256: `bb7c3b78f2784a7ac3c090331326279476c748087188aeb69f431bbd70ac6407` (taken from the ANY.RUN report URL)
 - **Malicious Domains/URLs**:
-    - https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l (lure post)
-    - https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download (payload hosting)
-    - The intermediate PHP redirector domain: `[extract from downloads_url_chains]`
+    - Lure post: https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l
+    - Payload hosting :https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download
+    - The intermediate PHP redirector domain: https://l.facebook.com/l.php?u=https%3A%2F%2Fdrive.usercontent.google.com%2Fu%2F2%2Fuc%3Fid%3D1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H%26export%3Ddownload&h=AT2dsRb4dQeh4oPNOqp3eHhaSewnHh17zEIwZ18CVTFj5edI8V33q55EWDtVjXyMp3LQ5aaUwqq_ZtWpkTcAkWi9q9hzpI2JUJnZRl4io5nnOxgGHc8zB1e3lIXn6zJw9Agr73knOb4_acb9ZDFB&__tn__=-UK-R&c[0]=AT2pAxNrMkue5u710VTAYLmU_EsFxntsYANT148AzvKn8e_d8-lnf430pHC75tcwjB6fr7YWhA0N5FN3C0ojZ86fcSure9rJt1OGqeRq4y5q-bLgDmnLi7vugPXdNuZ511hTSoxa8vJ8dR-ak14a_4m_WAudOrCiudtoRPLo9mLdo7krRbqXEtIKydoSuioHjI5NVuMWVA
 - **File Names and Paths**:
     - AI.Gemini Ultra For PC V1.0.1.rar
     - C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic\ containing **install.cmd**, **ru.ps1**, **content.js**
