@@ -22,7 +22,7 @@ tags:
     - Alonzo could not find the tool, searched for it at **04:32:11 UTC**, deleted the archive at **04:34:16 UTC** and reported the incident to the security team.
     - The evidence shows how the machine was infected and what was installed. It does not show what `ru.ps1` did, whether the malware persists, or whether data was stolen.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/attack_chain.webp" width="800" />
+<img src="/img/detroitbecomeshuman/attack_chain.webp" width="800" />
 
 - **Stakeholder Impact**:
   - **Internal Teams**: the affected machine belongs to a system administrator, so credentials and privileged access on it may be at risk.
@@ -51,31 +51,31 @@ tags:
 **Analysis**
 
 1. The lure (**Edge History,** `urls` **table**). The history contains a visit to the Facebook post `https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdNEC9SSa72FmPVKqik9iWNa2mRkpx9xziAS1l`. The visit time, converted from WebKit format, is **2024-03-19 04:30:00 UTC**. The Facebook host resolved to `57.144.204.6` according to VirusTotal, which appears to be Meta's own infrastructure. The malicious element is the page and its post, not the IP address.
-  <img src="/nurimyblue/img/detroitbecomeshuman/facebook_url.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/facebook_url.webp" width="800" />
   *Figure 1: Visit to the lure post found in the Edge browsing history.*
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/epochconverter.webp" width="600" />    
+  <img src="/img/detroitbecomeshuman/epochconverter.webp" width="600" />    
   *Figure 2: The visit time converted to UTC.*
     
 2. **The download (Edge History, `downloads` and `downloads_url_chains` tables).** Download id 5 is `AI.Gemini Ultra For PC V1.0.1.rar`. Its URL chain shows the Facebook page redirecting through a PHP page to Google Drive. The final URL is `https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A76H&export=download`.
     
-  <img src="/nurimyblue/img/detroitbecomeshuman/downloads.webp" width="800" />  
+  <img src="/img/detroitbecomeshuman/downloads.webp" width="800" />  
   *Figure 3: The downloaded archive recorded in the browser history*
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/download_chain.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/download_chain.webp" width="800" />
   *Figure 4: Redirect chain ending at the Google Drive download.*
     
 3. **The installation (Application.evtx, Event ID 1033).** Filtering for "Google" shows an MSI installation by Windows Installer. The product version is **3.32.3** and the installation completed at **2024-03-19 04:31:33**. A Google-branded MSI that did not come from Google is the key sign of impersonation.
     
-  <img src="/nurimyblue/img/detroitbecomeshuman/event1033.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/event1033.webp" width="800" />
   *Figure 5: Windows Installer event confirming the MSI installation.*
         
 4. **The staging location ($MFT).** After parsing with `MFTECmd.exe -f '...\Triage\C\$MFT' --csv`, filtering Timeline Explorer by **Google** in Parent Path and Parent Sequence Number **4** shows the files created under `C:\Program Files (x86)\Google`, including `install.cmd` (entry 51471) and `content.js` (entry 64067).
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
   *Figure 6: Files staged under the Google directory.*
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
   *Figure 7: The folder is not a real Google folder.*
 
 5. **The launcher (`install.cmd`).** Both files are small enough to be stored resident in the MFT, so their content can be read with `MFTECmd.exe --de <entry>`. `install.cmd` contains (formatted for readability):
@@ -87,7 +87,7 @@ tags:
 
 6. **Execution confirmation (Powershell.evtx, Event ID 600)**. Filtering for `ru.ps1` shows PowerShell was started with: `powershell -ExecutionPolicy Bypass -File C:\Program Files (x86)\Google\Install\nmmhkkegccagdldgiimedpic/ru.ps1`. This confirms the script actually ran.
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/event600.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/event600.webp" width="800" />
   *Figure 8: PowerShell launched `ru.ps1` with the execution policy bypassed*
 
 
@@ -106,17 +106,17 @@ tags:
 
   8. **User behavior** (**NTUSER.DAT**, `WordWheelQuery`). The user searched File Explorer for "**Google Ai Gemini Tool**", with a last write time of **2024-03-19 04:32:11**.
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
   *Figure 9: Deletion of the archive.*
 
   9. **Deletion of the archive ($MFT)**. Filtering by `.rar`, the last `0x10 Created` entry for the file is **2024-03-19 04:34:16**, which is when the user deleted the archive.
 
-  <img src="/nurimyblue/img/detroitbecomeshuman/file_deleted.webp" width="800" />
+  <img src="/img/detroitbecomeshuman/file_deleted.webp" width="800" />
   *Figure 10: Public sandbox report used to identify the installer hash.*
 
   10. **Sample identification (external)**. The installer's MD5 was identified by matching the archive name against a public ANY.RUN report: `BF17D7F8DAC7DF58B37582CEC39E609D`. This is attribution by filename, not a hash computed from the original file, because the archive was deleted.
 
-    <img src="/nurimyblue/img/detroitbecomeshuman/md5.webp" width="800" />
+    <img src="/img/detroitbecomeshuman/md5.webp" width="800" />
     *Figure 11: Public sandbox report used to identify the installer hash.*
 
 **Indicators of Compromise (IoCs)**

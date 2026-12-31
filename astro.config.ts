@@ -21,7 +21,7 @@ const {
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://nurimy97.github.io',
-	base: '/nurimyblue',
+	base: '/',
 	output: 'static',
 	integrations: [
 		expressiveCode({

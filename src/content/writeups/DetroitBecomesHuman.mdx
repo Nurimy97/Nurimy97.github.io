@@ -32,7 +32,7 @@ Alonzo Spire is fascinated by AI after noticing the recent uptick in usage of AI
 
 The info that we're looking for is in `\Triage\C\Users\alonzo.spire\AppData\Local\Microsoft\Edge\User Data\Default\History` which contains all the Microsoft Edge's browsing history. The file is a database so it can be opened with **DB Browser for SQLite**. Once opened, the url can be found in the **urls** table in the Browse Data tab.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/facebook_url.webp" width="800" />
+<img src="/img/detroitbecomeshuman/facebook_url.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -47,7 +47,7 @@ https://www.facebook.com/AI.ultra.new/posts/pfbid0BqpxXypMtY5dWGy2GDfpRD4cQRppdN
 
 To get the timestamp we must copy the timestamp from the task 1 which is in Chrome/WebKit format and convert it to a UTC timestamp. To do so we can use [epochconverter](https://www.epochconverter.com/webkit).
 
-<img src="/nurimyblue/img/detroitbecomeshuman/epochconverter.webp" width="800" />
+<img src="/img/detroitbecomeshuman/epochconverter.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -62,7 +62,7 @@ To get the timestamp we must copy the timestamp from the task 1 which is in Chro
 
 In the same file, we go now to  the **downloads table** and we'll see the file, anotate the id in order to track the file, in this case is 5. 
 
-<img src="/nurimyblue/img/detroitbecomeshuman/downloads.webp" width="800" />
+<img src="/img/detroitbecomeshuman/downloads.webp" width="800" />
 
 <details>
 
@@ -78,7 +78,7 @@ AI.Gemini Ultra For PC V1.0.1.rar
 
 Using the same id from the **downloads table** (5) we can track the download in the **downloads_url_chains** table and get the link.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/download_chain.webp" width="800" />
+<img src="/img/detroitbecomeshuman/download_chain.webp" width="800" />
 
 In the number one we can see that the facebook impersonator uses a php redirection to google drive, in the number one the **sequence of redirects** and in number three the actual download link.
 
@@ -95,7 +95,7 @@ https://drive.usercontent.google.com/download?id=1z-SGnYJCPE0HA_Faz6N7mD5qf0E-A7
 
 For this one we need to track the installation so we gonna need the Application logs from `\Triage\C\Windows\System32\winevt\logs\Application.evtx` and look for the event id 1033 and look for the keyword **Google** because the malware is also impersonating Google. The event registers the msi binary instalation.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/event1033.webp" width="800" />
+<img src="/img/detroitbecomeshuman/event1033.webp" width="800" />
 
 The response is the Product version from this event ( Number 1 ).
 
@@ -131,7 +131,7 @@ In order to see where the file was installed we must convert the **$MFT artifact
 
 Once the file is converted, it can be opened from *Timeline Explorer*. Now we must filter its contents. Firstly with **Google on Parent Path**, after that there are some more irrelevant entries so applying the number **4 on Parent Sequence Number** we have only the relevant info. 
 
-<img src="/nurimyblue/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
+<img src="/img/detroitbecomeshuman/timeline_explorer.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -160,7 +160,7 @@ install.cmd
 
 Going back to the **$MFT from timeline explorer** we can track the file activity if we put the install.cmd's entry number in MFTECmd.exe.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/entry_number.webp" width="800" />
+<img src="/img/detroitbecomeshuman/entry_number.webp" width="800" />
 
 ```ruby
 .\MFTECmd.exe -f 'C:\Users\Nurimy\Downloads\detroitbecomehuman\Triage\C\$MFT' --de 51471
@@ -168,7 +168,7 @@ Going back to the **$MFT from timeline explorer** we can track the file activity
 
 In the ASCII section the command executed from install.cmd is displayed.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/mftecmd.webp" width="800" />
+<img src="/img/detroitbecomeshuman/mftecmd.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -183,7 +183,7 @@ In the ASCII section the command executed from install.cmd is displayed.
 
 To track the command execution we need the `\Triage\C\Windows\System32\winevt\logs\Powershell.evtx` file and filter in event viewer by **EventID 600:A process was assigned a primary token** and "ru.ps1" 
 
-<img src="/nurimyblue/img/detroitbecomeshuman/event600.webp" width="800" />
+<img src="/img/detroitbecomeshuman/event600.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -204,7 +204,7 @@ Once again we must catch the entry number and look for content.js's offset in **
 
 <br>
 </br>
-<img src="/nurimyblue/img/detroitbecomeshuman/contentoffset.webp" width="800" />
+<img src="/img/detroitbecomeshuman/contentoffset.webp" width="800" />
 
 
 <details>
@@ -220,11 +220,11 @@ Once again we must catch the entry number and look for content.js's offset in **
 
 From the same MFTECmd command of Task11 copy the ASCII data. 
 
-<img src="/nurimyblue/img/detroitbecomeshuman/content_ascii.webp" width="800" />
+<img src="/img/detroitbecomeshuman/content_ascii.webp" width="800" />
 
 And finally, remove the whitespaces with [cyberchef](https://gchq.github.io/CyberChef/#recipe=Remove_whitespace(true,true,true,true,true,false)).
 
-<img src="/nurimyblue/img/detroitbecomeshuman/content_whitespace.webp" width="800" />
+<img src="/img/detroitbecomeshuman/content_whitespace.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -239,7 +239,7 @@ varisContentScriptExecuted=localStorage.getItem('contentScriptExecuted');if(!isC
 
 Open `Triage\C\Users\alonzo.spire\NTUSER.DAT` with **Registry Explorer** and look for the registry `Software\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery`.
 
-<img src="/nurimyblue/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
+<img src="/img/detroitbecomeshuman/WordWheelQuery.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -269,7 +269,7 @@ In the same registry copy the **Last Write Timestamp**.
 
 Back to **Timeline Explorer** filter by .rar and look for the last **0x10 Created** entry ( Last deleted File ). 
 
-<img src="/nurimyblue/img/detroitbecomeshuman/file_deleted.webp" width="800" />
+<img src="/img/detroitbecomeshuman/file_deleted.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
@@ -284,7 +284,7 @@ Back to **Timeline Explorer** filter by .rar and look for the last **0x10 Create
 
 To find the md5hash search the file name in google and enter in [anyrun](https://any.run/report/bb7c3b78f2784a7ac3c090331326279476c748087188aeb69f431bbd70ac6407/0ef391d1-20c0-4279-adb6-e89afe28d37f).
 
-<img src="/nurimyblue/img/detroitbecomeshuman/md5.webp" width="800" />
+<img src="/img/detroitbecomeshuman/md5.webp" width="800" />
 
 <details>
 <summary><b>Response: click to reveal</b></summary>
