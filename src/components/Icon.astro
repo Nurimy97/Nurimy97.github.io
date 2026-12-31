@@ -50,6 +50,7 @@ const renderData = iconToSVG(iconData, {
 });
 
 const body = replaceIDs(renderData.body);
+const viewBox = renderData.attributes.viewBox;
 
 let renderAttribsHTML =
 	body.indexOf("xlink:") === -1
@@ -60,7 +61,7 @@ for (const attr in attributes) {
 	renderAttribsHTML += ` ${attr}="${attributes[attr]}"`;
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg"${renderAttribsHTML}>${body}</svg>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg"${viewBox ? ` viewBox="${viewBox}"` : ""}${renderAttribsHTML}>${body}</svg>`;
 ---
 
 <Fragment set:html={svg} />

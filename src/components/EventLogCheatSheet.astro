@@ -1,0 +1,638 @@
+---
+import {
+	eventLogSections,
+	filterCategories,
+	popularEntries,
+	quickReferenceEntries,
+} from "../data/eventLogs";
+import Icon from "./Icon.astro";
+
+const flatById = new Map(
+	quickReferenceEntries.map((entry) => [entry.id, entry]),
+);
+
+function formatInline(text: string): string {
+	const escaped = text
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+	return escaped.replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+---
+
+<div class="event-cheatsheet" data-event-cheatsheet>
+	<section class="event-tools" aria-label="Search and filter event logs">
+		<div class="event-search">
+			<Icon
+				type="lucide"
+				name="search"
+				width={18}
+				height={18}
+				class="event-search-icon"
+			/>
+			<input
+				type="search"
+				data-event-search
+				placeholder="Search by Event ID, name, or keyword — try 4769, kerberoast, persistence"
+				aria-label="Search event logs"
+				autocomplete="off"
+				spellcheck="false"
+			/>
+			<button type="button" class="event-btn" data-event-clear hidden>
+				Clear
+			</button>
+		</div>
+		<div
+			class="event-chips"
+			role="group"
+			aria-label="Filter events by theme"
+		>
+			{
+				filterCategories.map((category) => (
+					<button
+						type="button"
+						class:list={[
+							"event-chip",
+							{ active: category.id === "all" },
+						]}
+						data-filter={category.id}
+						aria-pressed={category.id === "all" ? "true" : "false"}
+					>
+						{category.label}
+					</button>
+				))
+			}
+		</div>
+		<div class="event-status">
+			<span data-event-count aria-live="polite">
+				Showing {quickReferenceEntries.length} of {
+					quickReferenceEntries.length
+				} events
+			</span>
+			<button type="button" class="event-btn" data-event-reset hidden>
+				Reset filters
+			</button>
+		</div>
+	</section>
+
+	<section class="event-section" data-event-section>
+		<h2 id="quick-reference">Quick Reference</h2>
+		<p class="event-intro">
+			Compact index of every event below. Click an Event ID to jump to its full
+			entry, or use the search and filters above.
+		</p>
+		<div class="event-popular">
+			<span class="event-popular-label">Most used:</span>
+			<div class="event-popular-links">
+				{
+					popularEntries.map((entry) => (
+						<a
+							href={`#event-${entry.id}`}
+							data-jump={`event-${entry.id}`}
+							title={entry.name}
+						>
+							{entry.log === "Sysmon"
+								? `Sysmon ${entry.id}`
+								: entry.id}
+						</a>
+					))
+				}
+			</div>
+		</div>
+		<div class="event-block" data-event-block>
+			<div class="event-table-wrap">
+				<table class="event-table quick-table">
+					<thead>
+						<tr>
+							<th scope="col">Event ID</th>
+							<th scope="col">Log</th>
+							<th scope="col">Name</th>
+						</tr>
+					</thead>
+					<tbody>
+						{
+							quickReferenceEntries.map((entry) => (
+								<tr
+									class="event-row"
+									data-quick
+									data-event-id={entry.id}
+									data-tags={entry.tags.join(" ")}
+									data-search={entry.search}
+								>
+									<td class="event-id">
+										<a href={`#event-${entry.id}`}>{entry.id}</a>
+									</td>
+									<td class="event-log">{entry.log}</td>
+									<td>{entry.name}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+
+	{
+		eventLogSections.map((section) => (
+			<section class="event-section" data-event-section>
+				<h2 id={section.id}>{section.title}</h2>
+				{section.tables.map((table) => (
+					<div class="event-block" data-event-block>
+						{table.title && <h3 id={table.id}>{table.title}</h3>}
+						<p class="event-channel">
+							Log: <code>{table.channel}</code>
+						</p>
+						<div class="event-table-wrap">
+							<table class="event-table">
+								<thead>
+									<tr>
+										<th scope="col">Event ID</th>
+										<th scope="col">Event</th>
+										<th scope="col">Details</th>
+									</tr>
+								</thead>
+								<tbody>
+									{table.entries.map((entry) => {
+										const flat = flatById.get(entry.id)!;
+										return (
+											<tr
+												id={`event-${entry.id}`}
+												class="event-row"
+												data-event-id={entry.id}
+												data-tags={flat.tags.join(" ")}
+												data-search={flat.search}
+											>
+												<td class="event-id">
+													<a
+														href={`#event-${entry.id}`}
+														aria-label={`Link to event ${entry.id}`}
+													>
+														{entry.id}
+													</a>
+												</td>
+												<td class="event-name">
+													<strong>{entry.name}</strong>
+												</td>
+												<td
+													class="event-desc"
+													set:html={formatInline(entry.description)}
+												/>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				))}
+			</section>
+		))
+	}
+
+	<p class="event-empty" data-event-empty hidden>
+		No events match your search or filters. Try a different keyword or reset
+		the filters.
+	</p>
+</div>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-event-cheatsheet]");
+
+	if (root) {
+		const input = root.querySelector<HTMLInputElement>("[data-event-search]")!;
+		const chips = Array.from(
+			root.querySelectorAll<HTMLButtonElement>("[data-filter]"),
+		);
+		const rows = Array.from(
+			root.querySelectorAll<HTMLTableRowElement>("tr.event-row"),
+		);
+		const sections = Array.from(
+			root.querySelectorAll<HTMLElement>("[data-event-section]"),
+		);
+		const blocks = Array.from(
+			root.querySelectorAll<HTMLElement>("[data-event-block]"),
+		);
+		const countEl = root.querySelector<HTMLElement>("[data-event-count]");
+		const emptyEl = root.querySelector<HTMLElement>("[data-event-empty]");
+		const clearBtn = root.querySelector<HTMLButtonElement>("[data-event-clear]");
+		const resetBtn = root.querySelector<HTMLButtonElement>("[data-event-reset]");
+		const jumpLinks = Array.from(
+			root.querySelectorAll<HTMLAnchorElement>("[data-jump]"),
+		);
+
+		const detailRows = rows.filter((row) => !row.hasAttribute("data-quick"));
+		let activeFilter = "all";
+
+		const normalize = (value: string) =>
+			value
+				.trim()
+				.toLowerCase()
+				.replace(/^#/, "")
+				.replace(/^event-/, "");
+
+		const applyFilters = () => {
+			const query = normalize(input.value);
+			let visible = 0;
+
+			for (const row of rows) {
+				const tags = (row.dataset.tags ?? "").split(" ").filter(Boolean);
+				const matchesCategory =
+					activeFilter === "all" || tags.includes(activeFilter);
+				const haystack = row.dataset.search ?? "";
+				const matchesQuery =
+					query.length === 0 ||
+					haystack.includes(query) ||
+					(row.dataset.eventId ?? "").includes(query);
+				const show = matchesCategory && matchesQuery;
+				row.hidden = !show;
+				if (show && !row.hasAttribute("data-quick")) {
+					visible++;
+				}
+			}
+
+			for (const block of blocks) {
+				const anyVisible = Array.from(
+					block.querySelectorAll<HTMLTableRowElement>("tr.event-row"),
+				).some((row) => !row.hidden);
+				block.hidden = !anyVisible;
+			}
+
+			for (const section of sections) {
+				const anyVisible = Array.from(
+					section.querySelectorAll<HTMLTableRowElement>("tr.event-row"),
+				).some((row) => !row.hidden);
+				section.hidden = !anyVisible;
+			}
+
+			if (countEl) {
+				countEl.textContent = `Showing ${visible} of ${detailRows.length} events`;
+			}
+			if (emptyEl) {
+				emptyEl.hidden = visible > 0;
+			}
+			if (clearBtn) {
+				clearBtn.hidden = input.value.length === 0;
+			}
+			if (resetBtn) {
+				resetBtn.hidden = activeFilter === "all" && input.value.length === 0;
+			}
+		};
+
+		const setFilter = (filterId: string) => {
+			activeFilter = filterId;
+			for (const chip of chips) {
+				const isActive = chip.dataset.filter === filterId;
+				chip.classList.toggle("active", isActive);
+				chip.setAttribute("aria-pressed", isActive ? "true" : "false");
+			}
+			applyFilters();
+		};
+
+		const resetAll = () => {
+			input.value = "";
+			setFilter("all");
+		};
+
+		input.addEventListener("input", applyFilters);
+		input.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") {
+				input.value = "";
+				applyFilters();
+			}
+		});
+
+		for (const chip of chips) {
+			chip.addEventListener("click", () => {
+				setFilter(chip.dataset.filter ?? "all");
+			});
+		}
+
+		clearBtn?.addEventListener("click", () => {
+			input.value = "";
+			applyFilters();
+			input.focus();
+		});
+
+		resetBtn?.addEventListener("click", () => {
+			resetAll();
+			input.focus();
+		});
+
+		for (const link of jumpLinks) {
+			link.addEventListener("click", (event) => {
+				event.preventDefault();
+				resetAll();
+				const targetId =
+					link.dataset.jump ?? link.getAttribute("href")?.slice(1);
+				if (!targetId) return;
+				const target = document.getElementById(targetId);
+				if (!target) return;
+				history.pushState(null, "", `#${targetId}`);
+				target.scrollIntoView({ behavior: "smooth", block: "center" });
+			});
+		}
+
+		applyFilters();
+	}
+</script>
+
+<style>
+	.event-cheatsheet {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+	}
+
+	.event-cheatsheet [hidden] {
+		display: none !important;
+	}
+
+	.event-tools {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 1rem;
+		border: 1px solid #353535;
+		background-color: #181818;
+	}
+
+	.event-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0 0.75rem;
+		border: 1px solid #353535;
+		background-color: #121212;
+	}
+
+	.event-search:focus-within {
+		border-color: var(--primary);
+	}
+
+	.event-search-icon {
+		color: var(--primary);
+		flex-shrink: 0;
+	}
+
+	.event-search input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.65rem 0;
+		border: none;
+		outline: none;
+		background: none;
+		color: #ffffff;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.9rem;
+	}
+
+	.event-search input::placeholder {
+		color: #8a8a8a;
+	}
+
+	.event-btn {
+		padding: 0.2rem 0.5rem;
+		border: 1px solid #353535;
+		background: none;
+		color: var(--primary-light);
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.8rem;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.event-btn:hover,
+	.event-btn:focus-visible {
+		border-color: var(--primary);
+		background-color: rgba(var(--primary-rgb), 0.125);
+		color: #ffffff;
+		outline: none;
+	}
+
+	.event-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.event-chip {
+		padding: 0.35rem 0.7rem;
+		border: 1px solid #353535;
+		background-color: #252525;
+		color: #ffffff;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.8rem;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.event-chip:hover,
+	.event-chip:focus-visible {
+		border-color: var(--primary);
+		background-color: #353535;
+		outline: none;
+	}
+
+	.event-chip.active {
+		border-color: var(--primary);
+		background-color: var(--primary);
+		color: #000000;
+		font-weight: 600;
+	}
+
+	.event-status {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		color: #c7c7c7;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.82rem;
+	}
+
+	.event-section {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.event-section h2 {
+		margin-top: 1.5rem;
+		margin-bottom: 0.25rem;
+	}
+
+	.event-section h3 {
+		margin-top: 1.5rem;
+		margin-bottom: 0.25rem;
+	}
+
+	.event-intro {
+		margin: 0;
+		color: #c7c7c7;
+	}
+
+	.event-popular {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.25rem;
+	}
+
+	.event-popular-label {
+		color: #c7c7c7;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.82rem;
+	}
+
+	.event-popular-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.event-popular-links a {
+		padding: 0.2rem 0.5rem;
+		border: 1px solid #353535;
+		background-color: #252525;
+		color: #ffffff;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.8rem;
+		text-decoration: none;
+	}
+
+	.event-popular-links a:hover,
+	.event-popular-links a:focus-visible {
+		border-color: var(--primary);
+		background-color: rgba(var(--primary-rgb), 0.25);
+		color: #ffffff;
+	}
+
+	.event-block {
+		min-width: 0;
+	}
+
+	.event-channel {
+		margin: 0;
+		color: #c7c7c7;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.8rem;
+	}
+
+	.event-table-wrap {
+		width: 100%;
+		margin-top: 0.5rem;
+		overflow-x: auto;
+	}
+
+	.event-table {
+		width: 100%;
+		margin-top: 0;
+		border-collapse: collapse;
+		font-size: 0.925rem;
+	}
+
+	.event-table th {
+		padding: 0.55rem 0.75rem;
+		border-bottom: 1px solid var(--primary);
+		color: #c7c7c7;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.78rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-align: left;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.event-table tbody tr {
+		border-bottom: 1px solid #353535;
+	}
+
+	.event-table tbody tr:hover {
+		background-color: rgba(var(--primary-rgb), 0.06);
+	}
+
+	.event-table td {
+		padding: 0.65rem 0.75rem;
+		vertical-align: top;
+		line-height: 1.5;
+	}
+
+	.event-id {
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.event-id a {
+		color: var(--primary-light);
+		text-decoration: none;
+	}
+
+	.event-id a:hover,
+	.event-id a:focus-visible {
+		color: var(--primary-lightest);
+		text-decoration: underline;
+	}
+
+	.event-log {
+		color: #c7c7c7;
+		font-family: "Geist Mono", "Courier New", Courier, monospace;
+		font-size: 0.8rem;
+		white-space: nowrap;
+	}
+
+	.event-name {
+		min-width: 12rem;
+	}
+
+	.event-name strong {
+		color: #ffffff;
+	}
+
+	.event-desc {
+		min-width: 18rem;
+	}
+
+	.event-desc code {
+		white-space: nowrap;
+	}
+
+	.quick-table {
+		min-width: 34rem;
+	}
+
+	.event-row[id] {
+		scroll-margin-top: 2rem;
+	}
+
+	.event-row:target {
+		background-color: rgba(var(--primary-rgb), 0.18);
+		outline: 1px solid var(--primary);
+	}
+
+	.event-empty {
+		padding: 1rem;
+		border: 1px dashed #353535;
+		color: #c7c7c7;
+		text-align: center;
+	}
+
+	@media screen and (max-width: 640px) {
+		.event-tools {
+			padding: 0.75rem;
+		}
+
+		.event-table {
+			min-width: 38rem;
+		}
+
+		.quick-table {
+			min-width: 30rem;
+		}
+	}
+</style>
