@@ -82,6 +82,20 @@ const writeups = defineCollection({
 		}),
 });
 
+const reports = defineCollection({
+	loader: glob({ base: "src/content/reports", pattern: "**/*.{md,mdx}" }),
+	schema: ({ image }) =>
+		z.object({
+			title: z.string(),
+			createdAt: z.coerce.date(),
+			updatedAt: z.coerce.date().optional(),
+			description: z.string(),
+			tags: z.array(reference("tags")),
+			draft: z.boolean().optional().default(false),
+			image: image(),
+		}),
+});
+
 const projects = defineCollection({
 	loader: glob({ base: "src/content/projects", pattern: "**/*.{md,mdx}" }),
 	schema: ({ image }) =>
@@ -109,5 +123,6 @@ export const collections = {
 	quickInfo,
 	socials,
 	workExperience,
-  writeups,
+	writeups,
+	reports,
 };

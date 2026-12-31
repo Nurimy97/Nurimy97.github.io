@@ -1,0 +1,119 @@
+---
+import "../styles/article-list.css";
+
+import { getCollection } from "astro:content";
+import { openGraph } from "spectre:globals";
+import Card from "../components/Card.astro";
+import Icon from "../components/Icon.astro";
+import Layout from "../layouts/Layout.astro";
+
+const rawBaseUrl = import.meta.env.BASE_URL;
+const baseUrl = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
+
+const reports = await getCollection(
+	"reports",
+	(report) => report.data.draft !== true,
+);
+const tags = reports.flatMap((report) => report.data.tags.map((tag) => tag.id));
+---
+<Layout
+	title={openGraph.reports?.title || "Reports"}
+	description={openGraph.reports?.description || "Incident reports and threat intelligence analysis."}
+	pagefindIgnore
+>
+	<div class="layout-grid-left" slot="left">
+		<Card class="flex-col-card">
+			<h2 class="no-mt">Filter</h2>
+			<ul class="tags-list">
+				{Array.from(new Set(tags)).map((tag) => (
+					<li>
+						<a
+							class="report-tag"
+							href={`${baseUrl}reports`}
+							data-tag={tag}
+						>
+							{tag}
+						</a>
+					</li>
+				))}
+			</ul>
+		</Card>
+	</div>
+	<div class="layout-grid-right" slot="right">
+		<Card>
+			<div class="header-container">
+				<Icon type="lucide" name="file-text" width={24} height={24} class="glow-icon" />
+				<h2>Latest Reports</h2>
+			</div>
+			<div class="content-container">
+				{reports.length === 0 && (
+					<span class="post-date">No reports yet.</span>
+				)}
+				{reports.sort((a, b) => b.data.createdAt.getTime() - a.data.createdAt.getTime()).map((report) => (
+					<a href={`${baseUrl}reports/${report.id}`} class="post-container" data-tags={report.data.tags.map((tag) => tag.id).join(",")}>
+						<div class="post-header">
+							<h3>{report.data.title}</h3>
+							<span class="post-date">{report.data.createdAt.toLocaleDateString()}</span>
+						</div>
+						<span>{report.data.description}</span>
+					</a>
+				))}
+			</div>
+		</Card>
+	</div>
+</Layout>
+
+<script>
+  const tags = document.querySelectorAll<HTMLAnchorElement>('.report-tag');
+  const reports = document.querySelectorAll<HTMLAnchorElement>('.post-container');
+  const url = new URL(window.location.href);
+  const initialTags = url.searchParams.get('tags')?.split(',').filter((tag) => tag.length > 0) || [];
+  const selectedTags = new Set(initialTags);
+
+  function updateReportsVisibility() {
+    reports.forEach((report) => {
+      const reportTags = report.dataset.tags!.split(',');
+      if (selectedTags.size > 0 && ![...selectedTags].every((tag) => reportTags.includes(tag))) {
+        report.style.display = 'none';
+      } else {
+        report.style.display = '';
+      }
+    });
+  }
+
+  function updateURL() {
+    const newUrl = new URL(window.location.href);
+
+    if (selectedTags.size > 0) {
+      newUrl.searchParams.set('tags', [...selectedTags].join(','));
+    } else {
+      newUrl.searchParams.delete('tags');
+    }
+
+    history.pushState({ tags: [...selectedTags] }, '', newUrl.toString());
+  }
+
+  tags.forEach((tag) => {
+    const tagValue = tag.dataset.tag!;
+    if (selectedTags.has(tagValue)) {
+      tag.classList.add('active');
+    }
+
+    tag.addEventListener('click', (event) => {
+      event.preventDefault();
+
+      tag.classList.toggle('active');
+
+      if (selectedTags.has(tagValue)) {
+        selectedTags.delete(tagValue);
+      } else {
+        selectedTags.add(tagValue);
+      }
+
+      updateReportsVisibility();
+      updateURL();
+    });
+  });
+
+  updateReportsVisibility();
+</script>

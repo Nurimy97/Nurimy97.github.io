@@ -18,6 +18,10 @@ const baseUrl = rawBaseUrl.endsWith('/') ? rawBaseUrl : `${rawBaseUrl}/`;
     </li>
     <li class="nav-separator">/</li>
     <li>
+      <a href={`${baseUrl}reports`} class:list={{ active: path.includes('/reports') }}>Reports</a>
+    </li>
+    <li class="nav-separator">/</li>
+    <li>
       <a href={`${baseUrl}projects`} class:list={{ active: path.includes('/projects') }}>Projects</a>
     </li>
   </ul>

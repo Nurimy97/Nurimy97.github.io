@@ -44,6 +44,10 @@ export default defineConfig({
 					title: 'Writeups',
 					description: 'Cyberdefenders and HTB Sherlocks writeups',
 				},
+				reports: {
+					title: 'Reports',
+					description: 'Incident reports and threat intelligence analysis',
+				},
 				projects: {
 					title: 'Projects',
 				},

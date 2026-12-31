@@ -19,6 +19,14 @@ interface OpenGraph {
 	 */
 	blog: OpenGraphInfo;
 	/**
+	 * Data for the writeups page.
+	 */
+	writeups?: OpenGraphInfo;
+	/**
+	 * Data for the reports page.
+	 */
+	reports?: OpenGraphInfo;
+	/**
 	 * Data for the projects page.
 	 */
 	projects: OpenGraphInfo;

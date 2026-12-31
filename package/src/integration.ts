@@ -108,6 +108,14 @@ export const optionsSchema = z.object({
 		 */
 		blog: openGraphOptionsSchema,
 		/**
+		 * Open Graph meta tags for the writeups page.
+		 */
+		writeups: openGraphOptionsSchema.optional(),
+		/**
+		 * Open Graph meta tags for the reports page.
+		 */
+		reports: openGraphOptionsSchema.optional(),
+		/**
 		 * Open Graph meta tags for the projects page.
 		 */
 		projects: openGraphOptionsSchema,
@@ -150,6 +158,8 @@ export default function integration(
     export const openGraph = {
       home: ${JSON.stringify(validatedOptions.openGraph.home)},
       blog: ${JSON.stringify(validatedOptions.openGraph.blog)},
+      writeups: ${JSON.stringify(validatedOptions.openGraph.writeups)},
+      reports: ${JSON.stringify(validatedOptions.openGraph.reports)},
       projects: ${JSON.stringify(validatedOptions.openGraph.projects)},
     };
     export const giscus = ${validatedOptions.giscus ? JSON.stringify(validatedOptions.giscus) : "false"};
