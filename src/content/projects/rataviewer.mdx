@@ -1,0 +1,82 @@
+---
+title: "rataviewer — EVTX Terminal Viewer"
+description: "A terminal UI for browsing, searching, and filtering Windows Event Log (.evtx) files, written in Rust with ratatui."
+image: "../assets/rust_cover.webp"
+date: "12-28-2026"
+info:
+  - text: GitHub
+    link: https://github.com/Nurimy97/rataviewer
+    icon:
+      type: lucide
+      name: github
+  - text: Rust
+    link: https://www.rust-lang.org
+    icon:
+      type: simple-icons
+      name: rust
+  - text: MIT License
+    link: https://github.com/Nurimy97/rataviewer/blob/main/LICENSE
+    icon:
+      type: lucide
+      name: scale
+---
+
+## Description
+
+`rataviewer` is a terminal UI for browsing Windows Event Log (`.evtx`) files, written in Rust with [ratatui](https://ratatui.rs/). It lets you explore events, inspect their fields, and filter logs without leaving the terminal — useful for DFIR triage on a headless box or over SSH.
+
+## Requirements
+
+- Rust 1.85 or newer (2024 edition)
+
+## Installation
+
+**Clone the repository and build:**
+
+```bash
+git clone https://github.com/Nurimy97/rataviewer.git
+cd rataviewer
+cargo run --release -- path/to/file.evtx
+```
+
+**Open a single event log file:**
+
+```bash
+cargo run --release -- path/to/file.evtx
+```
+
+**Or pass a folder to scan recursively:**
+
+```bash
+cargo run --release -- path/to/folder
+```
+
+## Features
+
+### Browse events
+
+Move through events with `Up`/`Down` or `j`/`k`, inspect their fields in **Details**, and scroll longer entries with `PageUp`/`PageDown`.
+
+<img src="/img/rataviewer/events.gif" alt="Browsing events and details in rataviewer" width="800" />
+
+### Search and filter
+
+Open **Actions** with `Enter`, choose **Search**, and filter with `-Field "value"` expressions such as `-EventID "1" -Contains "powershell"`. Prefix a filter with `!` to exclude matches, for example `-!Provider "Sysmon"` or `-!Contains "keyword"`.
+
+<img src="/img/rataviewer/search.gif" alt="Searching events in rataviewer" width="800" />
+
+### Actions menu
+
+Use **Actions** to focus Search, copy the selected event to the clipboard, view Help, close the menu, or exit.
+
+<img src="/img/rataviewer/actions.gif" alt="Actions menu in rataviewer" width="800" />
+
+### Folder selection
+
+Pass a folder to scan it recursively and pick which `.evtx` files to load.
+
+<img src="/img/rataviewer/folder.gif" alt="Selecting log files from a folder in rataviewer" width="800" />
+
+## License
+
+MIT — see the [LICENSE](https://github.com/Nurimy97/rataviewer/blob/main/LICENSE). Event description data attribution is in [data/NOTICE.md](https://github.com/Nurimy97/rataviewer/blob/main/data/NOTICE.md).
